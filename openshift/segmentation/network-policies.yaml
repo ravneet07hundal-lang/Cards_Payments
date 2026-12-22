@@ -1,0 +1,87 @@
+# Segments the payment zone: each tier may call only the next one.
+#
+#   frontend -> payments-api -> authorizer
+#                            -> database
+#
+# Why these rules control outgoing traffic (Egress): the Developer Sandbox adds its
+# own "allow-same-namespace" policy, which lets every pod in your project receive
+# traffic from every other pod. Kubernetes adds policies together, so an incoming
+# (Ingress) rule of ours could not take that away. The sandbox sets no outgoing
+# rules, so these ones do take effect. On your own cluster, use both directions.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-calls-payments-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+      app.kubernetes.io/part-of: cards-payment
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: payments-api
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payments-api-calls-authorizer-and-database
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: payments-api
+      app.kubernetes.io/part-of: cards-payment
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: authorizer
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: database
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# The authorizer and the database never start a connection themselves.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: authorizer-and-database-call-nothing
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [authorizer, database]}
+      - {key: app.kubernetes.io/part-of, operator: In, values: [cards-payment]}
+  policyTypes: [Egress]
+  egress: []
+---
+# The two tiers that call others need the cluster DNS to find them by name.
+# OpenShift's DNS pods listen on port 5353 behind the usual port 53.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: callers-may-use-dns
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [frontend, payments-api]}
+      - {key: app.kubernetes.io/part-of, operator: In, values: [cards-payment]}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-dns
+      ports:
+        - {protocol: UDP, port: 5353}
+        - {protocol: TCP, port: 5353}
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}

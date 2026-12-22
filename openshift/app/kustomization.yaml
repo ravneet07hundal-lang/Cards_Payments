@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - database.yaml
+  - authorizer.yaml
+  - payments-api.yaml
+  - frontend.yaml
+# "part-of" draws one box around all four tiers in the Topology view.
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: cards-payment
+    includeTemplates: true

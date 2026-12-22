@@ -1,0 +1,44 @@
+# ImageStream: OpenShift's name for this Docker image. When a new image arrives,
+# the Deployment that uses it rolls out by itself.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: payments-api
+  labels:
+    app.kubernetes.io/name: payments-api
+spec:
+  lookupPolicy:
+    local: true
+---
+# BuildConfig: builds services/payments-api/Dockerfile inside OpenShift.
+# scripts/deploy.sh replaces GIT_URL and GIT_REF with your repository and branch.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: payments-api
+  labels:
+    app.kubernetes.io/name: payments-api
+spec:
+  source:
+    type: Git
+    git:
+      uri: GIT_URL
+      ref: GIT_REF
+    contextDir: services/payments-api
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: payments-api:latest
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  successfulBuildsHistoryLimit: 2
+  failedBuildsHistoryLimit: 2

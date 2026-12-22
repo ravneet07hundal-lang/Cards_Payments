@@ -1,0 +1,52 @@
+# Runs the whole demo on your laptop: docker compose up --build
+# Then open http://localhost:8080
+services:
+  database:
+    image: quay.io/sclorg/postgresql-16-c9s:latest
+    platform: linux/amd64
+    environment:
+      POSTGRESQL_USER: payments
+      POSTGRESQL_PASSWORD: local-only
+      POSTGRESQL_DATABASE: payments
+    volumes:
+      - database:/var/lib/pgsql/data
+    healthcheck:
+      test: ["CMD", "/usr/libexec/check-container"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  authorizer:
+    build: services/authorizer
+    environment:
+      APPROVAL_LIMIT: "5000"
+
+  payments-api:
+    build: services/payments-api
+    environment:
+      DB_HOST: database
+      DB_NAME: payments
+      DB_USER: payments
+      DB_PASSWORD: local-only
+      AUTHORIZER_URL: http://authorizer:8080
+    depends_on:
+      database:
+        condition: service_healthy
+      authorizer:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/readyz"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  frontend:
+    build: services/frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      payments-api:
+        condition: service_healthy
+
+volumes:
+  database:

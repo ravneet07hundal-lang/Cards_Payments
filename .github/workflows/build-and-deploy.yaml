@@ -1,0 +1,59 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Unit tests
+        working-directory: services/authorizer
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pytest -r requirements.txt
+          /tmp/venv/bin/python -m pytest -q
+
+      - name: Start all four containers and send real payments
+        run: |
+          docker compose up --build --detach --wait
+          bash scripts/smoke-test.sh
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs
+
+  # Runs once scripts/connect-github.sh has stored the connection to your sandbox.
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && vars.OPENSHIFT_SERVER != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install oc
+        run: |
+          curl -fsSL https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz |
+            sudo tar -xz -C /usr/local/bin oc
+
+      - name: Log in to OpenShift
+        env:
+          OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
+        run: |
+          oc login --token="$OPENSHIFT_TOKEN" --server="${{ vars.OPENSHIFT_SERVER }}" >/dev/null
+          oc project "${{ vars.OPENSHIFT_PROJECT }}"
+
+      - name: Build the images, push them to OpenShift and roll out
+        run: bash scripts/deploy.sh --docker
+
+      - name: Send real payments through the public address
+        run: bash scripts/smoke-test.sh "https://$(oc get route frontend -o jsonpath='{.spec.host}')"

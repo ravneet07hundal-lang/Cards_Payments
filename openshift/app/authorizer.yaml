@@ -1,0 +1,81 @@
+# Backend tier, service 1 of 2: approves or declines a payment. Keeps no data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authorizer-rules
+  labels:
+    app.kubernetes.io/name: authorizer
+    app.kubernetes.io/component: backend
+data:
+  # Highest amount approved per payment. Change it, then run:
+  #   oc rollout restart deployment/authorizer
+  APPROVAL_LIMIT: "5000"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authorizer
+  labels:
+    app.kubernetes.io/name: authorizer
+    app.kubernetes.io/component: backend
+    app.openshift.io/runtime: python
+  annotations:
+    # Rolls out a new version whenever a new image reaches the ImageStream.
+    image.openshift.io/triggers: |-
+      [{"from":{"kind":"ImageStreamTag","name":"authorizer:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"authorizer\")].image"}]
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: authorizer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: authorizer
+        app.kubernetes.io/component: backend
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: authorizer
+          image: authorizer:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: authorizer-rules
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: authorizer
+  labels:
+    app.kubernetes.io/name: authorizer
+    app.kubernetes.io/component: backend
+spec:
+  selector:
+    app.kubernetes.io/name: authorizer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

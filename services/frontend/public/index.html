@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asterion Pay demo</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Asterion Pay</h1>
+    <p>An illustrative bank for this demo. Test cards only, no real money moves.</p>
+    <a href="/api/docs">API documentation</a>
+  </header>
+
+  <section class="path" aria-label="Path of a payment through the services">
+    <div class="stations">
+      <svg class="lines" aria-hidden="true">
+        <path id="line-payments_api"></path>
+        <path id="line-authorizer"></path>
+        <path id="line-database"></path>
+      </svg>
+      <article class="station" id="station-frontend">
+        <h2>Frontend</h2>
+        <p class="role">nginx, the web page</p>
+        <p class="state">Checking</p>
+        <ul class="pods"></ul>
+      </article>
+      <article class="station" id="station-payments_api">
+        <h2>Payments API</h2>
+        <p class="role">Python, takes the payment</p>
+        <p class="state">Checking</p>
+        <ul class="pods"></ul>
+      </article>
+      <article class="station" id="station-authorizer">
+        <h2>Authorizer</h2>
+        <p class="role">Python, approves or declines</p>
+        <p class="state">Checking</p>
+        <ul class="pods"></ul>
+      </article>
+      <article class="station" id="station-database">
+        <h2>Database</h2>
+        <p class="role">PostgreSQL, keeps the record</p>
+        <p class="state">Checking</p>
+        <ul class="pods"></ul>
+      </article>
+    </div>
+  </section>
+
+  <main>
+    <form id="pay-form" class="pay">
+      <h2>Take a payment</h2>
+
+      <fieldset id="cards">
+        <legend>Test card</legend>
+        <p class="hint" id="cards-hint">Loading test cards</p>
+      </fieldset>
+
+      <div class="row">
+        <label class="amount">Amount
+          <input id="amount" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" value="49.99" required>
+        </label>
+        <label>Currency
+          <select id="currency">
+            <option>USD</option><option>EUR</option><option>GBP</option><option>INR</option>
+          </select>
+        </label>
+      </div>
+
+      <button type="submit" class="primary" id="pay-button">Pay</button>
+      <button type="button" class="secondary" id="burst-button">Send 20 payments</button>
+      <p id="message" class="message" role="status"></p>
+    </form>
+
+    <section class="ledger" aria-labelledby="ledger-title">
+      <div class="ledger-head">
+        <h2 id="ledger-title">Payments</h2>
+        <p id="ledger-count"></p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Result</th>
+              <th scope="col">Card</th>
+              <th scope="col" class="num">Amount</th>
+              <th scope="col">API pod</th>
+              <th scope="col">Authorizer pod</th>
+              <th scope="col">Next step</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>No payments yet. Pick a test card and press Pay.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

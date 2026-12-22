@@ -1,0 +1,200 @@
+@font-face {
+  font-family: "Red Hat Display";
+  src: url("fonts/red-hat-display.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Red Hat Text";
+  src: url("fonts/red-hat-text.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --navy: #0d274d;
+  --navy-line: #3f5f8c;
+  --cyan: #00bceb;
+  --blue: #0b6aa3;
+  --teal: #0b7a6b;
+  --pale: #eef6fa;
+  --rule: #cfdde7;
+  --decline: #b3263e;
+  --ink: #12233d;
+  --ink-soft: #4a5d78;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 400 1rem/1.45 "Red Hat Text", system-ui, sans-serif;
+  color: var(--ink);
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2 { font-family: "Red Hat Display", system-ui, sans-serif; margin: 0; line-height: 1.15; }
+p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* Header ------------------------------------------------------------------ */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding: 0.7rem 2rem;
+}
+.top h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
+.top p { color: var(--ink-soft); }
+.top a { margin-left: auto; }
+
+/* Path of a payment --------------------------------------------------------
+   Four stations. The API is the junction: one line to the authorizer, one to
+   the database, the same shape as the OpenShift topology view.              */
+.path { background: var(--navy); color: #fff; padding: 1.1rem 2rem 0.9rem; }
+
+.stations {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 5rem;
+  row-gap: 0.5rem;
+  max-width: 78rem;
+}
+#station-frontend     { grid-area: 1 / 1 / 3 / 2; align-self: center; }
+#station-payments_api { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+#station-authorizer   { grid-area: 1 / 3; }
+#station-database     { grid-area: 2 / 3; }
+
+.station { position: relative; padding-left: 2.1rem; min-height: 5.6rem; }
+.station h2 { display: inline-block; font-size: 1.3rem; font-weight: 700; }
+.station .role { color: #b9cbe3; font-size: 0.95rem; }
+.station .state { font-size: 0.95rem; margin-top: 0.15rem; }
+
+/* The dot */
+.station::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  border: 4px solid var(--navy-line);
+  background: var(--navy);
+  z-index: 1;
+  transition: background 0.2s, border-color 0.2s;
+}
+.station.up::before { border-color: var(--cyan); }
+.station.down::before { border-color: #ff8fa0; background: #ff8fa0; }
+.station.down .state { color: #ffb3bf; font-weight: 600; }
+.station.lit::before { background: #fff; border-color: #fff; }
+
+/* Lines between the stations, drawn by drawLines() in app.js */
+.stations { position: relative; }
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lines path { fill: none; stroke: var(--navy-line); stroke-width: 4; stroke-linejoin: round; transition: stroke 0.2s; }
+.lines path.lit { stroke: var(--cyan); }
+
+.pods { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; min-height: 1.55rem; }
+.pod {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.path .pod { background: rgb(255 255 255 / 0.1); border-radius: 3px; padding: 0.05rem 0.5rem; }
+.pod::before { content: ""; width: 0.65rem; height: 0.65rem; border-radius: 2px; background: var(--pod, #8aa0bd); }
+
+/* Work area ---------------------------------------------------------------- */
+main {
+  display: grid;
+  grid-template-columns: 21rem minmax(0, 1fr);
+  min-height: 60vh;
+}
+main h2 { font-size: 1.25rem; font-weight: 700; }
+
+.pay { background: var(--pale); padding: 1.4rem 2rem 2rem; }
+fieldset { border: 0; margin: 0.9rem 0 0; padding: 0; }
+legend, .row label { font-weight: 600; }
+legend { padding: 0; margin-bottom: 0.3rem; }
+.hint { color: var(--ink-soft); }
+
+.card-option {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto;
+  align-items: center;
+  padding: 0.38rem 0;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+.card-option input { margin: 0; accent-color: var(--blue); width: 1rem; height: 1rem; }
+.card-option .expected { color: var(--ink-soft); font-size: 0.9rem; }
+.card-option:has(input:checked) { font-weight: 600; }
+
+.row { display: grid; grid-template-columns: 1fr 6.5rem; gap: 0.75rem; margin: 1rem 0; }
+input[type="number"], select {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #8297b0;
+  border-radius: 4px;
+}
+
+button { font: 600 1rem/1.2 "Red Hat Text", system-ui, sans-serif; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+.primary, .secondary { width: 100%; padding: 0.8rem; }
+.primary { background: var(--navy); color: #fff; border: 1px solid var(--navy); }
+.primary:hover:enabled { background: #173b70; }
+.secondary { background: transparent; color: var(--navy); border: 1px solid var(--navy); margin-top: 0.6rem; }
+.secondary:hover:enabled { background: #fff; }
+.message { margin-top: 0.8rem; min-height: 2.9em; }
+.message.bad { color: var(--decline); font-weight: 600; }
+
+/* Ledger ------------------------------------------------------------------- */
+.ledger { padding: 1.4rem 2rem 2rem; min-width: 0; }
+.ledger-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.ledger-head p { color: var(--ink-soft); }
+.table-wrap { overflow-x: auto; margin-top: 0.6rem; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; color: var(--ink-soft); font-size: 0.9rem; padding: 0.4rem 0.9rem 0.4rem 0; border-bottom: 2px solid var(--navy); white-space: nowrap; }
+td { padding: 0.42rem 0.9rem 0.42rem 0; border-bottom: 1px solid var(--rule); white-space: nowrap; height: 2.9rem; }
+th.num, td.num { text-align: right; padding-right: 1.6rem; }
+td.code { font: 800 1.35rem/1 "Red Hat Display", system-ui, sans-serif; color: var(--teal); }
+tr.declined td.code { color: var(--decline); }
+td .detail { color: var(--ink-soft); }
+tr.new td { animation: arrive 1.4s ease-out; }
+@keyframes arrive { from { background: #c9effa; } to { background: transparent; } }
+.link-button { background: none; border: 1px solid var(--blue); color: var(--blue); padding: 0.3rem 0.7rem; font-size: 0.95rem; }
+.link-button:hover:enabled { background: var(--blue); color: #fff; }
+.empty { padding: 2rem 0; color: var(--ink-soft); }
+
+/* Keep the path in view while a presenter presses Pay. */
+@media (min-width: 62rem) and (min-height: 40rem) {
+  .path { position: sticky; top: 0; z-index: 2; }
+}
+
+@media (max-width: 62rem) {
+  main { grid-template-columns: 1fr; }
+  .stations { column-gap: 3rem; }
+}
+
+@media (max-width: 42rem) {
+  .top, .path, .pay, .ledger { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .top a { margin-left: 0; }
+  .stations { display: block; }
+  .station { min-height: 0; padding-bottom: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
